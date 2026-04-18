@@ -122,3 +122,16 @@
 ### 🔄 開始
 - 開始時間：2026-04-18
 - 計劃：建立 pine_scripts/wyckoff.pine
+
+### ✅ 完成
+- 完成內容：pine_scripts/wyckoff.pine — 含進場、停損、停利、圖表標記
+- 遇到的問題：無
+- 下一步：Task 11（Pine Script 策略二）
+
+---
+
+## Task 11：Pine Script 策略二 — 2026-04-18
+
+### 🔄 開始
+- 開始時間：2026-04-18
+- 計劃：建立 pine_scripts/liq_hunt.pine
