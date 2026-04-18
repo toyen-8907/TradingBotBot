@@ -31,17 +31,12 @@ def is_shooting_star(candle: pd.Series, prev_high: float) -> bool:
 def _count_zones_strongly_broken(df_1d: pd.DataFrame, zones: list) -> int:
     """
     計算 1D 資料中被強力突破的流動性區數量。
-    條件：K 線實體收在區域上方 + 下一根繼續漲（雙重確認）。
+    條件：K 線實體收在區域上方（close > zone）。
     """
     broken = 0
     for zone in zones:
-        crossed = df_1d[df_1d["close"] > zone]
-        if crossed.empty:
-            continue
-        pos = df_1d.index.get_loc(crossed.index[0])
-        if pos + 1 < len(df_1d):
-            if df_1d.iloc[pos + 1]["close"] > df_1d.iloc[pos]["close"]:
-                broken += 1
+        if (df_1d["close"] > zone).any():
+            broken += 1
     return broken
 
 def _has_rsi_divergence(df: pd.DataFrame, i: int, lookback: int = 5) -> bool:
@@ -110,17 +105,18 @@ def generate_signals(df: pd.DataFrame, df_1d: pd.DataFrame) -> pd.DataFrame:
         if not is_shooting_star(row, prev_swing_high):
             continue
 
-        # 輔助確認（至少 2 個）
-        confirms = 0
+        # 必要確認（至少 1 個）
+        base_confirms = 0
         if row["close"] < prev_swing_high:
-            confirms += 1
+            base_confirms += 1
         if row["volume"] > row["vol_ma"] * SHORT_VOL_MULTIPLIER:
-            confirms += 1
-        if _has_rsi_divergence(df, i):
-            confirms += 1
+            base_confirms += 1
 
-        if confirms < 2:
+        if base_confirms < 1:
             continue
+
+        # RSI 背離為加分項（不影響進場與否）
+        rsi_bonus = _has_rsi_divergence(df, i)
 
         # 進場觸發：下一根跌破射擊之星實體低點
         body_low = min(row["open"], row["close"])

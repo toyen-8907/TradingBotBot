@@ -160,6 +160,23 @@
 
 ---
 
+## Task 19：策略二調參 — 2026-04-18
+
+### 🔄 開始
+- 開始時間：2026-04-18
+- 計劃：TARGET_ZONE_INDICES 改為 [2,3,4]、MIN_ZONES_BROKEN 改為 1、移除強力突破雙重確認、RSI 背離改為加分項
+
+### ✅ 完成
+- 完成內容：
+  1. config.py：TARGET_ZONE_INDICES [3,4] → [2,3,4]、MIN_ZONES_BROKEN 2 → 1
+  2. strategies/liq_hunt.py：_count_zones_strongly_broken 移除「下一根繼續漲」雙重確認，改為只檢查 close > zone
+  3. strategies/liq_hunt.py：generate_signals 確認邏輯改為 base_confirms（close 回到前高下方 OR 量增，至少 1 個），RSI 背離改為 rsi_bonus 加分項
+  4. 全部 36 個測試通過
+- 遇到的問題：無
+- 下一步：待辦清單
+
+---
+
 ## Task 20：回測加入停損模擬 — 2026-04-18
 
 ### 🔄 開始

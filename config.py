@@ -25,8 +25,8 @@ WYCKOFF_VOL_EXPANSION = 1.2     # 成交量 > MA × 1.2 視為放大
 
 # 策略二：流動性獵殺
 STOP_BUFFER_PCT = 0.003          # 停損緩衝 0.3%
-MIN_ZONES_BROKEN = 2             # 至少強力穿破幾個流動性區
-TARGET_ZONE_INDICES = [3, 4]     # 在第幾個流動性區找進場（1-based）
+MIN_ZONES_BROKEN = 1             # 至少強力穿破幾個流動性區
+TARGET_ZONE_INDICES = [2, 3, 4]  # 在第幾個流動性區找進場（1-based）
 SHORT_VOL_MULTIPLIER = 1.5       # 成交量 > MA × 1.5 視為量增
 
 # 回測
