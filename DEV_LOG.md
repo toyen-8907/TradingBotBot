@@ -23,3 +23,16 @@
 - 完成內容：data.py（fetch_klines、get_klines）與 tests/test_data.py 建立完成，3 個測試全部通過
 - 遇到的問題：無
 - 下一步：Task 3（篩選器）
+
+---
+
+## Task 3：篩選器 — 2026-04-18
+
+### 🔄 開始
+- 開始時間：2026-04-18
+- 計劃：建立 screener.py（get_top_gainers、is_bearish_engulfing、get_short_candidates）與 tests/test_screener.py
+
+### ✅ 完成
+- 完成內容：screener.py（get_top_gainers、is_bearish_engulfing、get_short_candidates）與 tests/test_screener.py 建立完成，5 個測試全部通過
+- 遇到的問題：無
+- 下一步：Task 4（共用工具函數）
