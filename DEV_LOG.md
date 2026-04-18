@@ -75,3 +75,16 @@
 - 完成內容：strategies/liq_hunt.py（is_shooting_star、_count_zones_strongly_broken、_has_rsi_divergence、generate_signals）與 tests/test_liq_hunt.py 建立完成，5 個測試全部通過
 - 遇到的問題：is_shooting_star 回傳 numpy bool_ 導致 `assert result is True/False` 失敗，改以 `bool(...)` 包裝後解決
 - 下一步：Task 7（回測引擎）
+
+---
+
+## Task 7：回測引擎 — 2026-04-18
+
+### 🔄 開始
+- 開始時間：2026-04-18
+- 計劃：建立 backtest.py（run_backtest、calculate_metrics，含手續費計算）與 tests/test_backtest.py
+
+### ✅ 完成
+- 完成內容：backtest.py（run_backtest、calculate_metrics）與 tests/test_backtest.py 建立完成，5 個測試全部通過
+- 遇到的問題：無
+- 下一步：Task 8（報告輸出）
