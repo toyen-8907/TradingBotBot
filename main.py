@@ -1,4 +1,7 @@
 # main.py
+import sys
+sys.stdout.reconfigure(encoding='utf-8')
+
 from screener import get_top_gainers, get_short_candidates
 from data import get_klines
 from strategies.wyckoff import generate_signals as wyckoff_signals
