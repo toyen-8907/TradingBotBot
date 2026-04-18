@@ -140,3 +140,28 @@
 - 完成內容：pine_scripts/liq_hunt.pine — 射擊之星偵測、輔助確認、進場觸發、停損停利
 - 遇到的問題：無
 - 下一步：全部完成！
+
+---
+
+## Task 18：過濾垃圾幣 — 2026-04-18
+
+### 🔄 開始
+- 開始時間：2026-04-18
+- 計劃：screener.py 加入 min_quote_volume 參數過濾低流動性標的
+
+### ✅ 完成
+- 完成內容：
+  1. config.py 加入 MIN_QUOTE_VOLUME = 5_000_000 參數
+  2. screener.py 的 get_top_gainers() 加入 min_quote_volume 參數與過濾邏輯
+  3. tests/test_screener.py 加入 SPAMCOINUSDT 測試用例與 test_get_top_gainers_filters_low_volume() 測試
+  4. 更新現有測試的 quoteVolume 數據以符合新的門檻
+- 遇到的問題：test_get_short_candidates_excludes_engulfed 因為 quoteVolume 不足被過濾，已更新 mock 數據
+- 下一步：Task 19（調整策略二）
+
+---
+
+## Task 20：回測加入停損模擬 — 2026-04-18
+
+### 🔄 開始
+- 開始時間：2026-04-18
+- 計劃：backtest.py 改為逐根K線模擬，判斷停損/停利誰先觸發

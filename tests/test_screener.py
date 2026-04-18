@@ -3,11 +3,12 @@ import pytest
 from unittest.mock import patch, MagicMock
 
 MOCK_TICKERS = [
-    {"symbol": "BTCUSDT",  "priceChangePercent": "15.5", "quoteVolume": "1000000"},
-    {"symbol": "ETHUSDT",  "priceChangePercent": "35.2", "quoteVolume": "500000"},
-    {"symbol": "XRPUSDT",  "priceChangePercent": "8.0",  "quoteVolume": "200000"},
-    {"symbol": "DOGEUSDT", "priceChangePercent": "42.0", "quoteVolume": "300000"},
+    {"symbol": "BTCUSDT",  "priceChangePercent": "15.5", "quoteVolume": "50000000"},
+    {"symbol": "ETHUSDT",  "priceChangePercent": "35.2", "quoteVolume": "20000000"},
+    {"symbol": "XRPUSDT",  "priceChangePercent": "8.0",  "quoteVolume": "10000000"},
+    {"symbol": "DOGEUSDT", "priceChangePercent": "42.0", "quoteVolume": "15000000"},
     {"symbol": "BTCBUSD",  "priceChangePercent": "15.0", "quoteVolume": "100000"},
+    {"symbol": "SPAMCOINUSDT", "priceChangePercent": "200.0", "quoteVolume": "100"},  # 垃圾幣
 ]
 
 def make_mock_ticker_response(tickers):
@@ -34,6 +35,12 @@ def test_get_top_gainers_sorted_descending():
     with patch("screener.requests.get", return_value=make_mock_ticker_response(MOCK_TICKERS)):
         result = get_top_gainers(min_change_pct=10.0, top_n=10)
     assert result[0] == "DOGEUSDT"
+
+def test_get_top_gainers_filters_low_volume():
+    from screener import get_top_gainers
+    with patch("screener.requests.get", return_value=make_mock_ticker_response(MOCK_TICKERS)):
+        result = get_top_gainers(min_change_pct=10.0, top_n=10, min_quote_volume=5_000_000)
+    assert "SPAMCOINUSDT" not in result
 
 def test_is_bearish_engulfing_detects_engulf():
     from screener import is_bearish_engulfing
@@ -89,8 +96,8 @@ def test_get_short_candidates_excludes_engulfed():
     })
 
     short_tickers = [
-        {"symbol": "ETHUSDT",  "priceChangePercent": "35.2", "quoteVolume": "500000"},
-        {"symbol": "DOGEUSDT", "priceChangePercent": "42.0", "quoteVolume": "300000"},
+        {"symbol": "ETHUSDT",  "priceChangePercent": "35.2", "quoteVolume": "20000000"},
+        {"symbol": "DOGEUSDT", "priceChangePercent": "42.0", "quoteVolume": "15000000"},
     ]
 
     def mock_get_klines(symbol, timeframe, limit=3):

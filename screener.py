@@ -2,11 +2,12 @@ import requests
 import pandas as pd
 from config import (
     BINANCE_FUTURES_BASE_URL, LONG_MIN_CHANGE_PCT,
-    SHORT_MIN_CHANGE_PCT, TOP_N, DEFAULT_TIMEFRAME
+    SHORT_MIN_CHANGE_PCT, TOP_N, DEFAULT_TIMEFRAME, MIN_QUOTE_VOLUME
 )
 
 def get_top_gainers(min_change_pct: float = LONG_MIN_CHANGE_PCT,
-                    top_n: int = TOP_N) -> list:
+                    top_n: int = TOP_N,
+                    min_quote_volume: float = MIN_QUOTE_VOLUME) -> list:
     """抓取 Binance Futures 漲幅榜，篩出 USDT 合約標的。"""
     url = f"{BINANCE_FUTURES_BASE_URL}/fapi/v1/ticker/24hr"
     resp = requests.get(url, timeout=10)
@@ -16,7 +17,9 @@ def get_top_gainers(min_change_pct: float = LONG_MIN_CHANGE_PCT,
     df = pd.DataFrame(tickers)
     df = df[df["symbol"].str.endswith("USDT")].copy()
     df["priceChangePercent"] = df["priceChangePercent"].astype(float)
+    df["quoteVolume"] = df["quoteVolume"].astype(float)
     df = df[df["priceChangePercent"] >= min_change_pct]
+    df = df[df["quoteVolume"] >= min_quote_volume]
     df = df.sort_values("priceChangePercent", ascending=False).head(top_n)
     return df["symbol"].tolist()
 

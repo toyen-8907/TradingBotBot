@@ -5,6 +5,7 @@ BINANCE_FUTURES_BASE_URL = "https://fapi.binance.com"
 LONG_MIN_CHANGE_PCT = 10.0
 SHORT_MIN_CHANGE_PCT = 30.0
 TOP_N = 20
+MIN_QUOTE_VOLUME = 5_000_000  # 24h 最低成交額（USDT），過濾垃圾幣
 
 # 資料
 DEFAULT_TIMEFRAME = "1h"
