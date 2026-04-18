@@ -76,7 +76,7 @@ def run_backtest(df_signals: pd.DataFrame,
                 entry_pos = df_ohlcv.index.get_loc(idx)
             except KeyError:
                 # index 對不上時用最接近的位置
-                entry_pos = len(df_ohlcv) - 2
+                entry_pos = max(0, len(df_ohlcv) - 2)
             exit_price, hit_target = _simulate_exit(
                 df_ohlcv, entry_pos, entry, stop, target, direction
             )
