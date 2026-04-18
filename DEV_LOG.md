@@ -36,3 +36,16 @@
 - 完成內容：screener.py（get_top_gainers、is_bearish_engulfing、get_short_candidates）與 tests/test_screener.py 建立完成，5 個測試全部通過
 - 遇到的問題：無
 - 下一步：Task 4（共用工具函數）
+
+---
+
+## Task 4：共用工具函數 — 2026-04-18
+
+### 🔄 開始
+- 開始時間：2026-04-18
+- 計劃：建立 strategies/utils.py（find_swing_highs、find_swing_lows、find_liquidity_zones、calculate_rsi、next_liquidity_above）與 tests/test_utils.py
+
+### ✅ 完成
+- 完成內容：strategies/utils.py（find_swing_highs、find_swing_lows、find_liquidity_zones、calculate_rsi、next_liquidity_above）與 tests/test_utils.py 建立完成，5 個測試全部通過
+- 遇到的問題：無
+- 下一步：Task 5（策略一 Wyckoff）
