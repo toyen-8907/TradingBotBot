@@ -19,18 +19,18 @@ RSI_PERIOD = 14
 VOLUME_MA_PERIOD = 20
 
 # 策略一：Wyckoff
-WYCKOFF_VOL_CONTRACTION = 0.8
-WYCKOFF_VOL_EXPANSION = 1.2
+WYCKOFF_VOL_CONTRACTION = 0.8   # 成交量 < MA × 0.8 視為萎縮
+WYCKOFF_VOL_EXPANSION = 1.2     # 成交量 > MA × 1.2 視為放大
 
 # 策略二：流動性獵殺
-STOP_BUFFER_PCT = 0.003
-MIN_ZONES_BROKEN = 2
-TARGET_ZONE_INDEX = [3, 4]
-SHORT_VOL_SPIKE = 1.5
+STOP_BUFFER_PCT = 0.003          # 停損緩衝 0.3%
+MIN_ZONES_BROKEN = 2             # 至少強力穿破幾個流動性區
+TARGET_ZONE_INDICES = [3, 4]     # 在第幾個流動性區找進場（1-based）
+SHORT_VOL_MULTIPLIER = 1.5       # 成交量 > MA × 1.5 視為量增
 
 # 回測
-MAKER_FEE = 0.0002
-TAKER_FEE = 0.0005
-USE_TAKER_FEE = True
-INITIAL_CAPITAL = 10000.0
-RISK_PER_TRADE_PCT = 0.01
+MAKER_FEE = 0.0002               # Binance 永續合約 Maker 費率 (VIP0)
+TAKER_FEE = 0.0005               # Binance 永續合約 Taker 費率 (VIP0)
+USE_TAKER_FEE = True             # True = 用 Taker，False = 用 Maker
+INITIAL_CAPITAL = 10000.0        # 初始資金（USDT）
+RISK_PER_TRADE_PCT = 0.01        # 每筆交易風險 1%（乘以資金）
