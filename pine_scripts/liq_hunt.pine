@@ -1,0 +1,56 @@
+// pine_scripts/liq_hunt.pine
+//@version=5
+strategy("流動性獵殺做空", overlay=true, default_qty_type=strategy.percent_of_equity, default_qty_value=1)
+
+// ── 參數 ──────────────────────────────────────────────
+swingLookback = input.int(10,     "Swing Lookback")
+volMaPeriod   = input.int(20,     "成交量 MA 期數")
+volSpike      = input.float(1.5,  "量增門檻（相對 MA）")
+stopBuffer    = input.float(0.003, "停損緩衝")
+rsiPeriod     = input.int(14,     "RSI 期數")
+
+// ── 計算 ─────────────────────────────────────────────
+volMa     = ta.sma(volume, volMaPeriod)
+rsi       = ta.rsi(close, rsiPeriod)
+swingHigh = ta.pivothigh(high, swingLookback, swingLookback)
+
+// ── 射擊之星偵測 ──────────────────────────────────────
+body      = math.abs(close - open)
+upperWick = high - math.max(close, open)
+lowerWick = math.min(close, open) - low
+prevHigh  = ta.highest(high[1], swingLookback)
+
+isShootingStar = body > 0 and
+                 upperWick >= 2 * body and
+                 lowerWick <= body * 0.5 and
+                 high > prevHigh
+
+// ── 輔助確認 ──────────────────────────────────────────
+closeBelowPrevHigh = close < prevHigh
+volumeSpike        = volume > volMa * volSpike
+rsiBearDiv         = high > high[5] and rsi < rsi[5]
+
+confirmCount = (closeBelowPrevHigh ? 1 : 0) +
+               (volumeSpike        ? 1 : 0) +
+               (rsiBearDiv         ? 1 : 0)
+
+// ── 進場觸發：下一根跌破射擊之星實體低點 ──────────────
+bodyLow      = math.min(open[1], close[1])
+breakBodyLow = close < bodyLow
+
+shortCondition = isShootingStar[1] and confirmCount[1] >= 2 and breakBodyLow
+
+// ── 交易執行 ─────────────────────────────────────────
+if shortCondition
+    entryPrice  = bodyLow
+    stopPrice   = high[1] * (1 + stopBuffer)
+    targetPrice = ta.lowest(low, swingLookback * 3)
+
+    strategy.entry("Short", strategy.short)
+    strategy.exit("Short Exit", "Short", stop=stopPrice, limit=targetPrice)
+
+// ── 圖表標記 ─────────────────────────────────────────
+plotshape(shortCondition, title="做空信號", location=location.abovebar,
+          color=color.red, style=shape.triangledown, size=size.small)
+plotshape(isShootingStar, title="射擊之星", location=location.abovebar,
+          color=color.orange, style=shape.xcross, size=size.tiny)
