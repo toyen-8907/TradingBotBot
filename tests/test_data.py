@@ -12,6 +12,7 @@ MOCK_KLINES = [
 def test_fetch_klines_returns_dataframe():
     from data import fetch_klines
     mock_resp = MagicMock()
+    mock_resp.raise_for_status.return_value = None
     mock_resp.json.return_value = MOCK_KLINES
     with patch("data.requests.get", return_value=mock_resp):
         df = fetch_klines("BTCUSDT", "1h", limit=2)
@@ -22,6 +23,7 @@ def test_fetch_klines_returns_dataframe():
 def test_fetch_klines_types():
     from data import fetch_klines
     mock_resp = MagicMock()
+    mock_resp.raise_for_status.return_value = None
     mock_resp.json.return_value = MOCK_KLINES
     with patch("data.requests.get", return_value=mock_resp):
         df = fetch_klines("BTCUSDT", "1h", limit=2)
@@ -32,6 +34,7 @@ def test_get_klines_uses_cache(tmp_path):
     from data import get_klines
     with patch("data.DATA_CACHE_DIR", str(tmp_path)):
         mock_resp = MagicMock()
+        mock_resp.raise_for_status.return_value = None
         mock_resp.json.return_value = MOCK_KLINES
         with patch("data.requests.get", return_value=mock_resp) as mock_get:
             df1 = get_klines("BTCUSDT", "1h", limit=2)
