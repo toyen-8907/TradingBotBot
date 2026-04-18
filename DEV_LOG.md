@@ -88,3 +88,24 @@
 - 完成內容：backtest.py（run_backtest、calculate_metrics）與 tests/test_backtest.py 建立完成，5 個測試全部通過
 - 遇到的問題：無
 - 下一步：Task 8（報告輸出）
+
+---
+
+## Task 8：報告輸出 — 2026-04-18
+
+### 🔄 開始
+- 開始時間：2026-04-18
+- 計劃：建立 report.py（print_report、print_summary）與 tests/test_report.py
+
+### ✅ 完成
+- 完成內容：report.py — print_report、print_summary；2 個測試通過
+- 遇到的問題：無
+- 下一步：Task 9（主程式）
+
+---
+
+## Task 9：主程式整合 — 2026-04-18
+
+### 🔄 開始
+- 開始時間：2026-04-18
+- 計劃：建立 main.py，整合所有模組
