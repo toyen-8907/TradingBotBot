@@ -9,7 +9,7 @@ TOP_N = 20
 # 資料
 DEFAULT_TIMEFRAME = "1h"
 MTF_TIMEFRAME = "1d"
-KLINE_LIMIT = 500
+KLINE_LIMIT = 1500
 DATA_CACHE_DIR = "data/cache"
 
 # 共用工具
