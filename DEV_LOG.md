@@ -10,3 +10,16 @@
 - 完成內容：requirements.txt、config.py、strategies/__init__.py 全部建立，pip install 成功
 - 遇到的問題：無
 - 下一步：Task 2（資料抓取模組）
+
+---
+
+## Task 2：資料抓取模組 — 2026-04-18
+
+### 🔄 開始
+- 開始時間：2026-04-18
+- 計劃：建立 data.py（fetch_klines、get_klines）與 tests/test_data.py
+
+### ✅ 完成
+- 完成內容：data.py（fetch_klines、get_klines）與 tests/test_data.py 建立完成，3 個測試全部通過
+- 遇到的問題：無
+- 下一步：Task 3（篩選器）
