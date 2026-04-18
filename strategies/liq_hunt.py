@@ -71,10 +71,11 @@ def generate_signals(df: pd.DataFrame, df_1d: pd.DataFrame) -> pd.DataFrame:
 
     zones_1d = find_liquidity_zones(df_1d, SWING_LOOKBACK, LIQUIDITY_CLUSTER_THRESHOLD)
 
-    df["signal"] = 0
-    df["entry"]  = float("nan")
-    df["stop"]   = float("nan")
-    df["target"] = float("nan")
+    df["signal"]    = 0
+    df["entry"]     = float("nan")
+    df["stop"]      = float("nan")
+    df["target"]    = float("nan")
+    df["rsi_bonus"] = False
 
     for i in range(SWING_LOOKBACK + 1, len(df) - 1):
         row     = df.iloc[i]
@@ -125,9 +126,10 @@ def generate_signals(df: pd.DataFrame, df_1d: pd.DataFrame) -> pd.DataFrame:
             stop   = row["high"] * (1 + STOP_BUFFER_PCT)
             target = zones_1d[zone_idx - 2] if zone_idx >= 2 else entry * 0.95
 
-            df.at[df.index[i + 1], "signal"] = -1
-            df.at[df.index[i + 1], "entry"]  = entry
-            df.at[df.index[i + 1], "stop"]   = stop
-            df.at[df.index[i + 1], "target"] = target
+            df.at[df.index[i + 1], "signal"]    = -1
+            df.at[df.index[i + 1], "entry"]     = entry
+            df.at[df.index[i + 1], "stop"]      = stop
+            df.at[df.index[i + 1], "target"]    = target
+            df.at[df.index[i + 1], "rsi_bonus"] = rsi_bonus
 
     return df
