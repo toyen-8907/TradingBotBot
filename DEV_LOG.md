@@ -165,3 +165,13 @@
 ### 🔄 開始
 - 開始時間：2026-04-18
 - 計劃：backtest.py 改為逐根K線模擬，判斷停損/停利誰先觸發
+
+### ✅ 完成
+- 完成內容：
+  1. backtest.py 新增 `_simulate_exit()` 函數，逐根K線判斷停損/停利觸發，保守假設（同一根K線先檢查停損）
+  2. `run_backtest()` 新增 `df_ohlcv` 參數；提供時進入真實模擬模式，不提供時維持原樂觀模式（向後相容）
+  3. trades 字典新增 `exit_price` 與 `hit_target` 欄位
+  4. main.py 的 `run_strategy()` 新增 `df_ohlcv` 參數，兩個策略呼叫時皆傳入原始K線 `df`
+  5. tests/test_backtest.py 新增 3 個測試：停損觸發、停利觸發、樂觀模式向後相容
+- 遇到的問題：無
+- 下一步：Task 21（待定）

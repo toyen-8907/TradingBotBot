@@ -6,23 +6,52 @@ from config import (
     INITIAL_CAPITAL, RISK_PER_TRADE_PCT
 )
 
-
 def _fee_rate() -> float:
     return TAKER_FEE if USE_TAKER_FEE else MAKER_FEE
 
+def _simulate_exit(df_ohlcv: pd.DataFrame, entry_idx: int,
+                   entry: float, stop: float, target: float,
+                   direction: int) -> tuple:
+    """
+    從進場後逐根K線模擬，回傳 (exit_price, hit_target: bool)。
+    direction: 1=多, -1=空
+    規則：同一根K線內，假設先觸發對你不利的方向（保守假設）。
+    """
+    for i in range(entry_idx + 1, len(df_ohlcv)):
+        candle = df_ohlcv.iloc[i]
+        if direction == 1:  # 做多：low 碰停損，high 碰停利
+            if candle["low"] <= stop:
+                return stop, False   # 停損出場
+            if candle["high"] >= target:
+                return target, True  # 停利出場
+        else:  # 做空：high 碰停損，low 碰停利
+            if candle["high"] >= stop:
+                return stop, False   # 停損出場
+            if candle["low"] <= target:
+                return target, True  # 停利出場
+    # K 線跑完都沒出場，以最後收盤價強制出場
+    last_close = df_ohlcv.iloc[-1]["close"]
+    hit = (direction == 1 and last_close > entry) or \
+          (direction == -1 and last_close < entry)
+    return last_close, hit
 
 def run_backtest(df_signals: pd.DataFrame,
+                 df_ohlcv: pd.DataFrame = None,
                  initial_capital: float = INITIAL_CAPITAL) -> dict:
     """
     根據信號欄位模擬交易。
     signal: 1=做多, -1=做空, 0=無
-    假設每筆交易都能以 entry 進場、target 出場（最佳情境回測）。
+
+    若提供 df_ohlcv，則逐根K線模擬停損/停利（真實模式）。
+    若未提供 df_ohlcv，假設每筆都打到停利（樂觀模式，向後相容）。
     """
     capital  = initial_capital
     trades   = []
     fee_rate = _fee_rate()
 
-    for idx, row in df_signals[df_signals["signal"] != 0].iterrows():
+    signal_rows = df_signals[df_signals["signal"] != 0]
+
+    for idx, row in signal_rows.iterrows():
         direction = int(row["signal"])
         entry  = float(row["entry"])
         stop   = float(row["stop"])
@@ -31,7 +60,7 @@ def run_backtest(df_signals: pd.DataFrame,
         if any(np.isnan(v) for v in [entry, stop, target]):
             continue
 
-        risk_per_unit  = abs(entry - stop)
+        risk_per_unit = abs(entry - stop)
         if risk_per_unit == 0:
             continue
 
@@ -40,13 +69,28 @@ def run_backtest(df_signals: pd.DataFrame,
         position_value = size * entry
         entry_fee      = position_value * fee_rate
 
-        if direction == 1:
-            pnl_gross = size * (target - entry)
+        # 決定出場價
+        if df_ohlcv is not None:
+            # 找進場 index 在 df_ohlcv 中的位置
+            try:
+                entry_pos = df_ohlcv.index.get_loc(idx)
+            except KeyError:
+                # index 對不上時用最接近的位置
+                entry_pos = len(df_ohlcv) - 2
+            exit_price, hit_target = _simulate_exit(
+                df_ohlcv, entry_pos, entry, stop, target, direction
+            )
         else:
-            pnl_gross = size * (entry - target)
+            # 樂觀模式：假設打到停利
+            exit_price, hit_target = target, True
 
-        exit_value = size * target
-        exit_fee   = exit_value * fee_rate
+        if direction == 1:
+            pnl_gross = size * (exit_price - entry)
+        else:
+            pnl_gross = size * (entry - exit_price)
+
+        exit_value = size * exit_price
+        exit_fee   = abs(exit_value) * fee_rate
         pnl_net    = pnl_gross - entry_fee - exit_fee
         capital   += pnl_net
 
@@ -56,6 +100,8 @@ def run_backtest(df_signals: pd.DataFrame,
             "entry":         entry,
             "stop":          stop,
             "target":        target,
+            "exit_price":    round(exit_price, 6),
+            "hit_target":    hit_target,
             "size":          round(size, 6),
             "pnl_gross":     round(pnl_gross, 4),
             "entry_fee":     round(entry_fee,  4),
