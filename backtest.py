@@ -3,7 +3,7 @@ import pandas as pd
 import numpy as np
 from config import (
     MAKER_FEE, TAKER_FEE, USE_TAKER_FEE,
-    INITIAL_CAPITAL, RISK_PER_TRADE_PCT
+    INITIAL_CAPITAL, RISK_PER_TRADE_PCT, MAX_LEVERAGE
 )
 
 def _fee_rate() -> float:
@@ -13,31 +13,34 @@ def _simulate_exit(df_ohlcv: pd.DataFrame, entry_idx: int,
                    entry: float, stop: float, target: float,
                    direction: int) -> tuple:
     """
-    從進場後逐根K線模擬，回傳 (exit_price, hit_target: bool)。
+    從進場後逐根K線模擬，回傳 (exit_price, hit_target, exit_timestamp)。
     direction: 1=多, -1=空
     規則：同一根K線內，假設先觸發對你不利的方向（保守假設）。
     """
     for i in range(entry_idx + 1, len(df_ohlcv)):
         candle = df_ohlcv.iloc[i]
-        if direction == 1:  # 做多：low 碰停損，high 碰停利
+        ts = candle.get("timestamp", i)
+        if direction == 1:
             if candle["low"] <= stop:
-                return stop, False   # 停損出場
+                return stop,   False, ts
             if candle["high"] >= target:
-                return target, True  # 停利出場
-        else:  # 做空：high 碰停損，low 碰停利
+                return target, True,  ts
+        else:
             if candle["high"] >= stop:
-                return stop, False   # 停損出場
+                return stop,   False, ts
             if candle["low"] <= target:
-                return target, True  # 停利出場
-    # K 線跑完都沒出場，以最後收盤價強制出場
-    last_close = df_ohlcv.iloc[-1]["close"]
+                return target, True,  ts
+    last = df_ohlcv.iloc[-1]
+    last_close = last["close"]
+    last_ts    = last.get("timestamp", len(df_ohlcv) - 1)
     hit = (direction == 1 and last_close > entry) or \
           (direction == -1 and last_close < entry)
-    return last_close, hit
+    return last_close, hit, last_ts
 
 def run_backtest(df_signals: pd.DataFrame,
                  df_ohlcv: pd.DataFrame = None,
-                 initial_capital: float = INITIAL_CAPITAL) -> dict:
+                 initial_capital: float = INITIAL_CAPITAL,
+                 leverage: int = MAX_LEVERAGE) -> dict:
     """
     根據信號欄位模擬交易。
     signal: 1=做多, -1=做空, 0=無
@@ -67,6 +70,11 @@ def run_backtest(df_signals: pd.DataFrame,
         risk_amount    = capital * RISK_PER_TRADE_PCT
         size           = risk_amount / risk_per_unit
         position_value = size * entry
+        # 槓桿上限：倉位名義價值不超過 capital × leverage
+        max_position   = capital * leverage
+        if position_value > max_position:
+            size           = max_position / entry
+            position_value = max_position
         entry_fee      = position_value * fee_rate
 
         # 決定出場價
@@ -77,12 +85,12 @@ def run_backtest(df_signals: pd.DataFrame,
             except KeyError:
                 # index 對不上時用最接近的位置
                 entry_pos = max(0, len(df_ohlcv) - 2)
-            exit_price, hit_target = _simulate_exit(
+            exit_price, hit_target, exit_ts = _simulate_exit(
                 df_ohlcv, entry_pos, entry, stop, target, direction
             )
         else:
             # 樂觀模式：假設打到停利
-            exit_price, hit_target = target, True
+            exit_price, hit_target, exit_ts = target, True, None
 
         if direction == 1:
             pnl_gross = size * (exit_price - entry)
@@ -95,19 +103,20 @@ def run_backtest(df_signals: pd.DataFrame,
         capital   += pnl_net
 
         trades.append({
-            "timestamp":     idx,
-            "direction":     "long" if direction == 1 else "short",
-            "entry":         entry,
-            "stop":          stop,
-            "target":        target,
-            "exit_price":    round(exit_price, 6),
-            "hit_target":    hit_target,
-            "size":          round(size, 6),
-            "pnl_gross":     round(pnl_gross, 4),
-            "entry_fee":     round(entry_fee,  4),
-            "exit_fee":      round(exit_fee,   4),
-            "pnl_net":       round(pnl_net,    4),
-            "capital_after": round(capital,    4),
+            "timestamp":       row.get("timestamp", idx),
+            "exit_timestamp":  exit_ts,
+            "direction":       "long" if direction == 1 else "short",
+            "entry":           entry,
+            "stop":            stop,
+            "target":          target,
+            "exit_price":      round(exit_price, 6),
+            "hit_target":      hit_target,
+            "size":            round(size, 6),
+            "pnl_gross":       round(pnl_gross, 4),
+            "entry_fee":       round(entry_fee,  4),
+            "exit_fee":        round(exit_fee,   4),
+            "pnl_net":         round(pnl_net,    4),
+            "capital_after":   round(capital,    4),
         })
 
     return {"trades": trades, "final_capital": round(capital, 4)}

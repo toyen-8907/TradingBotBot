@@ -7,24 +7,25 @@ from strategies.utils import (
 from config import (
     SWING_LOOKBACK, LIQUIDITY_CLUSTER_THRESHOLD,
     MIN_ZONES_BROKEN, TARGET_ZONE_INDICES,
-    STOP_BUFFER_PCT, SHORT_VOL_MULTIPLIER, VOLUME_MA_PERIOD
+    STOP_BUFFER_PCT, SHORT_VOL_MULTIPLIER, VOLUME_MA_PERIOD,
+    ZONE_TOUCH_THRESHOLD
 )
 
 def is_shooting_star(candle: pd.Series, prev_high: float) -> bool:
     """
-    檢查K線是否為射擊之星：
-    - 上引線 >= 2倍實體
-    - 下引線 <= 0.5倍實體
+    檢查K線是否為射擊之星（影線佔比法）：
+    - 上引線佔整根K線範圍 >= 45%
+    - 收盤在K線中線以下（收在下半段）
     - 高點超過前高（假突破確認）
     """
-    body = abs(candle["close"] - candle["open"])
-    if body == 0:
+    candle_range = candle["high"] - candle["low"]
+    if candle_range == 0:
         return False
     upper_wick = candle["high"] - max(candle["close"], candle["open"])
-    lower_wick = min(candle["close"], candle["open"]) - candle["low"]
+    midpoint   = (candle["high"] + candle["low"]) / 2
     return bool(
-        upper_wick >= 2 * body and
-        lower_wick <= body * 0.5 and
+        upper_wick / candle_range >= 0.45 and
+        candle["close"] < midpoint and
         candle["high"] > prev_high
     )
 
@@ -69,7 +70,7 @@ def generate_signals(df: pd.DataFrame, df_1d: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
     df["vol_ma"] = df["volume"].rolling(VOLUME_MA_PERIOD).mean()
 
-    zones_1d = find_liquidity_zones(df_1d, SWING_LOOKBACK, LIQUIDITY_CLUSTER_THRESHOLD)
+    zones_1d = find_liquidity_zones(df_1d, SWING_LOOKBACK, LIQUIDITY_CLUSTER_THRESHOLD, min_cluster=1)
 
     df["signal"]    = 0
     df["entry"]     = float("nan")
@@ -87,7 +88,7 @@ def generate_signals(df: pd.DataFrame, df_1d: pd.DataFrame) -> pd.DataFrame:
         # 找當前高點落在第幾個 1D 流動性區（1-based）
         zone_idx = None
         for z_i, zone in enumerate(zones_1d):
-            if abs(row["high"] - zone) / zone <= LIQUIDITY_CLUSTER_THRESHOLD * 2:
+            if abs(row["high"] - zone) / zone <= ZONE_TOUCH_THRESHOLD:
                 zone_idx = z_i + 1  # 1-based
                 break
 
@@ -123,7 +124,12 @@ def generate_signals(df: pd.DataFrame, df_1d: pd.DataFrame) -> pd.DataFrame:
         body_low = min(row["open"], row["close"])
         if next_row["close"] < body_low:
             entry  = body_low
-            stop   = row["high"] * (1 + STOP_BUFFER_PCT)
+            # 止損：當前流動性區上方的下一個 1D 流動性區（結構性止損）
+            # zone_idx 是 1-based，zones_1d[zone_idx] 即為上一個更高的區
+            if zone_idx < len(zones_1d):
+                stop = zones_1d[zone_idx] * (1 + STOP_BUFFER_PCT)
+            else:
+                stop = row["high"] * (1 + STOP_BUFFER_PCT)  # fallback
             target = zones_1d[zone_idx - 2] if zone_idx >= 2 else entry * 0.95
 
             df.at[df.index[i + 1], "signal"]    = -1

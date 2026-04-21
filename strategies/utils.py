@@ -25,9 +25,11 @@ def find_swing_lows(df: pd.DataFrame, lookback: int = SWING_LOOKBACK) -> pd.Seri
 
 def find_liquidity_zones(df: pd.DataFrame,
                           lookback: int = SWING_LOOKBACK,
-                          threshold: float = LIQUIDITY_CLUSTER_THRESHOLD) -> list:
+                          threshold: float = LIQUIDITY_CLUSTER_THRESHOLD,
+                          min_cluster: int = 2) -> list:
     """
-    找流動性聚集區：2 根以上 Swing High 在 ±threshold 範圍內視為一個區。
+    找流動性聚集區：min_cluster 根以上 Swing High 在 ±threshold 範圍內視為一個區。
+    min_cluster=1 時每個 Swing High 都算一個區（適合無等高聚集的標的）。
     回傳各區的平均價位，由低到高排列。
     """
     swing_mask = find_swing_highs(df, lookback)
@@ -44,7 +46,7 @@ def find_liquidity_zones(df: pd.DataFrame,
                 if abs(other - price) / price <= threshold:
                     cluster.append(other)
                     used.add(j)
-        if len(cluster) >= 2:
+        if len(cluster) >= min_cluster:
             zones.append(float(np.mean(cluster)))
         used.add(i)
 

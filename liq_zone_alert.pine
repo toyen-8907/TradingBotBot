@@ -1,0 +1,135 @@
+// @version=5
+// 流動性區歷史提醒腳本
+// 功能：標記 120/150/180 根日線前的流動性聚集區（swing high cluster）
+// 若當前價格接近未被突破的歷史流動性區，發出 Alert
+
+indicator("Liquidity Zone Alert (120/150/180d)", overlay=true, max_lines_count=50, max_labels_count=50)
+
+// ── 參數 ────────────────────────────────────────────────
+swingLookback   = input.int(10,   "Swing Lookback（左右根數）", minval=3,  maxval=30)
+clusterPct      = input.float(0.5, "群集範圍（%）",             minval=0.1, maxval=3.0, step=0.1)
+touchPct        = input.float(3.0, "觸碰距離（%）",             minval=0.5, maxval=10.0, step=0.5)
+brokenBars      = input.int(3,    "突破確認根數",               minval=1,  maxval=10)
+show120         = input.bool(true, "顯示 120 天流動性區")
+show150         = input.bool(true, "顯示 150 天流動性區")
+show180         = input.bool(true, "顯示 180 天流動性區")
+
+// ── 顏色 ────────────────────────────────────────────────
+col120 = color.new(#f7a600, 80)
+col150 = color.new(#ff5f57, 80)
+col180 = color.new(#bf5af2, 80)
+colLine120 = color.new(#f7a600, 20)
+colLine150 = color.new(#ff5f57, 20)
+colLine180 = color.new(#bf5af2, 20)
+
+// ── 找出指定 offset 位置的流動性區 ──────────────────────
+// 在 offset 根前後各 swingLookback 根範圍內找 swing high，
+// 並把相近的 swing high 合併為聚集區（取平均）。
+findZoneNear(offsetCenter, lookback, clusterThreshold) =>
+    // 掃描 offsetCenter-lookback ~ offsetCenter+lookback 之間的 swing high
+    zoneSum  = 0.0
+    zoneCnt  = 0
+    for b = offsetCenter + lookback to offsetCenter - lookback
+        isSwing = true
+        for k = 1 to lookback
+            if high[b + k] > high[b] or high[b - k] > high[b]
+                isSwing := false
+        if isSwing
+            // 如果尚無基準或與基準很近，加入群集
+            if zoneCnt == 0
+                zoneSum := high[b]
+                zoneCnt := 1
+            else
+                basePrice = zoneSum / zoneCnt
+                if math.abs(high[b] - basePrice) / basePrice * 100 <= clusterThreshold
+                    zoneSum += high[b]
+                    zoneCnt += 1
+    zoneCnt > 0 ? zoneSum / zoneCnt : na
+
+// ── 判斷某個流動性區是否已被突破 ───────────────────────
+// 定義：有 brokenBars 根日線的 close 連續高於該區
+isZoneBroken(zonePrice, lookbackStart, scanLen) =>
+    broken    = false
+    consecUp  = 0
+    for b = lookbackStart to lookbackStart - scanLen + 1
+        if close[b] > zonePrice
+            consecUp += 1
+            if consecUp >= brokenBars
+                broken := true
+        else
+            consecUp := 0
+    broken
+
+// ── 主邏輯（只在日線有效，其他週期僅供參考） ──────────
+zone120 = findZoneNear(120, swingLookback, clusterPct)
+zone150 = findZoneNear(150, swingLookback, clusterPct)
+zone180 = findZoneNear(180, swingLookback, clusterPct)
+
+// 是否已被突破（從歷史區往當前掃描）
+broken120 = not na(zone120) and isZoneBroken(zone120, 119, 119)
+broken150 = not na(zone150) and isZoneBroken(zone150, 149, 149)
+broken180 = not na(zone180) and isZoneBroken(zone180, 179, 179)
+
+// ── 繪製水平線 ────────────────────────────────────────
+if show120 and not na(zone120)
+    lineColor = broken120 ? color.new(color.gray, 60) : colLine120
+    line.new(bar_index - 120, zone120, bar_index, zone120,
+             color=lineColor, width=2, style=line.style_dashed,
+             extend=extend.right)
+    label.new(bar_index, zone120,
+              text=(broken120 ? "⚡ 120d Zone（已突破）" : "🔴 120d Zone"),
+              color=color.new(color.black, 100), textcolor=colLine120,
+              style=label.style_label_left, size=size.small)
+
+if show150 and not na(zone150)
+    lineColor = broken150 ? color.new(color.gray, 60) : colLine150
+    line.new(bar_index - 150, zone150, bar_index, zone150,
+             color=lineColor, width=2, style=line.style_dashed,
+             extend=extend.right)
+    label.new(bar_index, zone150,
+              text=(broken150 ? "⚡ 150d Zone（已突破）" : "🔴 150d Zone"),
+              color=color.new(color.black, 100), textcolor=colLine150,
+              style=label.style_label_left, size=size.small)
+
+if show180 and not na(zone180)
+    lineColor = broken180 ? color.new(color.gray, 60) : colLine180
+    line.new(bar_index - 180, zone180, bar_index, zone180,
+             color=lineColor, width=2, style=line.style_dashed,
+             extend=extend.right)
+    label.new(bar_index, zone180,
+              text=(broken180 ? "⚡ 180d Zone（已突破）" : "🔴 180d Zone"),
+              color=color.new(color.black, 100), textcolor=colLine180,
+              style=label.style_label_left, size=size.small)
+
+// ── 背景標記（當前價格接近未突破流動性區時） ─────────
+nearUnbroken120 = show120 and not na(zone120) and not broken120 and
+                  math.abs(close - zone120) / zone120 * 100 <= touchPct
+nearUnbroken150 = show150 and not na(zone150) and not broken150 and
+                  math.abs(close - zone150) / zone150 * 100 <= touchPct
+nearUnbroken180 = show180 and not na(zone180) and not broken180 and
+                  math.abs(close - zone180) / zone180 * 100 <= touchPct
+
+anyAlert = nearUnbroken120 or nearUnbroken150 or nearUnbroken180
+
+bgcolor(anyAlert ? color.new(color.red, 85) : na, title="流動性區警戒背景")
+
+// ── 畫出接近提醒的三角形標記 ─────────────────────────
+if nearUnbroken120
+    label.new(bar_index, high, text="▼ 120d", color=col120,
+              textcolor=color.white, style=label.style_label_down, size=size.normal)
+if nearUnbroken150
+    label.new(bar_index, high * 1.005, text="▼ 150d", color=col150,
+              textcolor=color.white, style=label.style_label_down, size=size.normal)
+if nearUnbroken180
+    label.new(bar_index, high * 1.01, text="▼ 180d", color=col180,
+              textcolor=color.white, style=label.style_label_down, size=size.normal)
+
+// ── Alert 條件 ────────────────────────────────────────
+alertcondition(nearUnbroken120, title="接近 120 天流動性區",
+    message="⚠️ {{ticker}} 當前價格接近 120 天歷史流動性區（未突破），留意做空機會！價格：{{close}}")
+alertcondition(nearUnbroken150, title="接近 150 天流動性區",
+    message="⚠️ {{ticker}} 當前價格接近 150 天歷史流動性區（未突破），留意做空機會！價格：{{close}}")
+alertcondition(nearUnbroken180, title="接近 180 天流動性區",
+    message="⚠️ {{ticker}} 當前價格接近 180 天歷史流動性區（未突破），留意做空機會！價格：{{close}}")
+alertcondition(anyAlert, title="接近任一歷史流動性區",
+    message="⚠️ {{ticker}} 接近歷史流動性區（120/150/180d），留意做空！價格：{{close}} 時間：{{time}}")

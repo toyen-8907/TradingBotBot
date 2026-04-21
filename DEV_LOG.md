@@ -177,6 +177,109 @@
 
 ---
 
+## Task 27：Flask Live Dashboard Server — 2026-04-18
+
+### 🔄 開始
+- 開始時間：2026-04-18
+- 計劃：server.py Flask server，/api/data 回傳 JSON，瀏覽器 30 秒輪詢自動更新
+
+### ✅ 完成
+- 完成內容：
+  1. requirements.txt 加入 flask==3.0.3
+  2. server.py：Flask app，GET / 回傳 dashboard HTML，GET /api/data?leverage=N 即時讀取 trades_history.csv 回傳 JSON
+  3. 背景掃描：--loop 旗標啟動 daemon thread 定時執行 _run_all()
+  4. 瀏覽器每 30 秒自動 fetch /api/data 更新圖表，無需重新整理頁面
+- 使用方式：
+  - `python server.py` — 只開 server
+  - `python server.py --loop` — server + 自動掃描（每 60 分鐘）
+  - `python server.py --loop --interval 30` — 每 30 分鐘掃描
+  - 瀏覽器開啟 http://localhost:5000
+- 遇到的問題：無
+
+---
+
+## Task 26：Dashboard HTML — 2026-04-18
+
+### 🔄 開始
+- 開始時間：2026-04-18
+- 計劃：dashboard.py 讀取 trades_history.csv，為 2-10x 各槓桿預算資金曲線，輸出 dashboard.html
+
+### ✅ 完成
+- 完成內容：
+  1. dashboard.py：載入歷史紀錄，對 2-10x 九種槓桿各自模擬資金曲線
+  2. dashboard.html：含槓桿切換下拉、策略頁籤（全部/策略一/策略二）
+  3. 圖表：資金曲線、逐筆 PnL 長條、策略一 vs 策略二 對比曲線
+  4. 統計卡片：總筆數、勝率、最終資金、總損益、最大回撤
+- 使用方式：`python dashboard.py` → 開啟 dashboard.html
+
+---
+
+## Task 25：持久化交易紀錄 + 槓桿上限 — 2026-04-18
+
+### 🔄 開始
+- 開始時間：2026-04-18
+- 計劃：INITIAL_CAPITAL=700, MAX_LEVERAGE=10；backtest 加 leverage cap；新增 trades_history.py 模組
+
+### ✅ 完成
+- 完成內容：
+  1. config.py：INITIAL_CAPITAL 700、MAX_LEVERAGE 10、TRADES_HISTORY_PATH
+  2. backtest.py：run_backtest 加 leverage 參數，超出上限時縮小倉位
+  3. trades_history.py：新模組，load/save/append_new（依 symbol+strategy+timestamp 去重）
+  4. main.py：重構為 _run_all()，單次和 loop 模式都自動存檔到 trades_history.csv
+- 遇到的問題：無
+
+---
+
+## Task 24：連續掃描累積回測模式 — 2026-04-18
+
+### 🔄 開始
+- 開始時間：2026-04-18
+- 計劃：main.py 加入 --loop 旗標，每隔 N 分鐘 force refresh 資料，以 timestamp 去重後累積交易紀錄，Ctrl+C 印出最終統計
+
+### ✅ 完成
+- 完成內容：
+  1. data.py：get_klines 加入 force_refresh 參數，True 時略過快取重新 fetch
+  2. main.py：加入 --loop / --interval 參數；連續掃描模式以 (symbol, strategy, timestamp) 去重後累積
+  3. 保留原有單次掃描行為（無 --loop 時不變）
+- 使用方式：`python main.py --loop`（預設每 60 分鐘）或 `python main.py --loop --interval 30`
+- 遇到的問題：無
+- 下一步：Task 23（放寬觸碰條件）已同步完成
+
+---
+
+## Task 23：放寬流動性區觸碰條件 — 2026-04-18
+
+### 🔄 開始
+- 開始時間：2026-04-18
+- 計劃：新增 ZONE_TOUCH_THRESHOLD = 0.03（±3%）取代原本 LIQUIDITY_CLUSTER_THRESHOLD * 2（±1%）
+
+### ✅ 完成
+- 完成內容：
+  1. config.py 新增 ZONE_TOUCH_THRESHOLD = 0.03
+  2. strategies/liq_hunt.py 改用 ZONE_TOUCH_THRESHOLD 判定觸碰
+  3. 同步修正 utils.py find_liquidity_zones 加入 min_cluster 參數（預設 2，策略二用 1）
+  4. 同步修正 config.py 加入 MTF_KLINE_LIMIT = 200，main.py 傳入 1D 限制
+  5. 全部 36 個測試通過
+- 遇到的問題：無
+
+---
+
+## Task 21：射擊之星改用影線佔比條件 — 2026-04-18
+
+### 🔄 開始
+- 開始時間：2026-04-18
+- 計劃：將 is_shooting_star 從「上影線 >= 2×實體」改為「上影線 / K線範圍 >= 45% 且收盤在中線以下」
+
+### ✅ 完成
+- 完成內容：
+  1. strategies/liq_hunt.py：is_shooting_star 改為影線佔比法（upper_wick/range ≥ 0.45 且 close < midpoint）
+  2. 移除 lower_wick 限制與 body==0 的零除保護（改為 range==0 保護）
+  3. 全部 36 個測試通過，現有測試無需修改
+- 遇到的問題：無
+- 下一步：觀察 main.py 跑出信號後，評估是否繼續 Task 22（方案 C）
+
+---
+
 ## Task 20：回測加入停損模擬 — 2026-04-18
 
 ### 🔄 開始
